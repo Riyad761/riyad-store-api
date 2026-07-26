@@ -72,15 +72,19 @@ exports.search = async (req, res, next) => {
 
     if (isMongoActive()) {
       const searchRegex = new RegExp(q.trim(), 'i');
-      const query = {
-        $or: [
-          { name: searchRegex },
-          { description: searchRegex },
-          { category: searchRegex },
-          { author: searchRegex },
-          { rawCode: searchRegex }
-        ]
-      };
+      const orConditions = [
+        { name: searchRegex },
+        { description: searchRegex },
+        { category: searchRegex },
+        { author: searchRegex },
+        { rawCode: searchRegex }
+      ];
+
+      if (/^\d+$/.test(q.trim())) {
+        orConditions.push({ id: parseInt(q.trim(), 10) });
+      }
+
+      const query = { $or: orConditions };
 
       if (category) query.category = new RegExp(`^${category}$`, 'i');
       if (author) query.author = new RegExp(`^${author}$`, 'i');
