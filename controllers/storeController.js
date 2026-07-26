@@ -352,6 +352,21 @@ exports.delete = async (req, res, next) => {
     next(error);
   }
 };
+exports.getFeatured = async (req, res, next) => {
+  try {
+    if (isMongoActive()) {
+      const items = await StoreItem.find({ isFeatured: true })
+        .sort({ downloads: -1, likes: -1 })
+        .limit(10);
+      return successResponse(res, 200, 'Featured commands retrieved', items);
+    } else {
+      const items = inMemoryDb.getAll().filter(item => item.isFeatured);
+      return successResponse(res, 200, 'Featured commands retrieved (Local Store)', items);
+    }
+  } catch (error) {
+    next(error);
+  }
+};
 
 /**
  * POST /api/store/like/:id
