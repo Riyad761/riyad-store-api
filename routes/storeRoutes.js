@@ -16,7 +16,7 @@ router.get('/search', storeController.search);
 
 // GET Get distinct categories
 router.get('/categories', storeController.getCategories);
-
+router.get('/featured', storeController.getFeatured);
 // GET Get command details by numeric or Mongo ID
 router.get('/info/:id', validateIdParam, storeController.getInfo);
 
