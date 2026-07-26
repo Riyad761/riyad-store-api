@@ -29,9 +29,7 @@ const validateUpload = [
   body('version')
     .optional()
     .isString()
-    .trim()
-    .matches(/^\d+\.\d+\.\d+$/)
-    .withMessage('Version must follow semver format e.g. 1.0.0'),
+    .trim(),
   body('author')
     .optional()
     .isString()
