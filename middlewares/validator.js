@@ -46,11 +46,30 @@ const validateUpload = [
     .trim()
     .isLength({ max: 1000 })
     .withMessage('Description cannot exceed 1000 characters'),
+  body('name')
+    .custom((value) => {
+      if (/\.(png|jpg|jpeg|gif|webp|pdf|zip|mp4|mp3|txt|docx?|xlsx?|pptx?)$/i.test(value)) {
+        throw new Error('Name must not contain a non-JS file extension');
+      }
+      if (!/^[a-zA-Z0-9_\- ]+$/.test(value)) {
+        throw new Error('Name may only contain letters, numbers, spaces, hyphens, and underscores');
+      }
+      return true;
+    }),
   body('rawCode')
     .notEmpty()
     .withMessage('rawCode (JavaScript code) is required')
     .isString()
-    .withMessage('rawCode must be a text string'),
+    .withMessage('rawCode must be a text string')
+    .custom((value) => {
+      try {
+        // eslint-disable-next-line no-new-func
+        new Function(value);
+      } catch (e) {
+        throw new Error('rawCode must be syntactically valid JavaScript — only .js command code is accepted');
+      }
+      return true;
+    }),
   handleValidationErrors,
 ];
 
