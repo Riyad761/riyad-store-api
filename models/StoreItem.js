@@ -40,6 +40,11 @@ const storeItemSchema = new mongoose.Schema(
       index: true
     },
 
+    role: {
+      type: Number,
+      default: 0
+    },
+
     description: {
       type: String,
       default: "",
