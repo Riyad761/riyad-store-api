@@ -1,59 +1,191 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riyad Store Upload Panel</title>
-
-    <link rel="stylesheet" href="upload.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riyad Store — Upload Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="upload.css">
 </head>
-
 <body>
 
-    <div class="container">
+  <div class="bg-glow bg-glow--a"></div>
+  <div class="bg-glow bg-glow--b"></div>
 
-        <h2>🚀 Riyad Store Upload Panel</h2>
+  <div class="page">
 
-        <input
-            type="text"
-            id="name"
-            placeholder="Command Name">
+    <!-- ============ Header ============ -->
+    <header class="brand">
+      <div class="avatar" id="avatarRing">
+        <img id="avatarImg" src="/assets/profile.jpg" alt="" onerror="this.style.display='none'">
+        <span class="avatar__fallback" id="avatarFallback">R</span>
+      </div>
+      <div class="brand__text">
+        <p class="brand__eyebrow">RIYAD&nbsp;BOT&nbsp;/&nbsp;STORE</p>
+        <h1>Welcome to <span>RIYAD‑STORE</span></h1>
+        <p class="brand__sub">Push a command straight from your editor, or drop a file — the store reads its own config so you barely have to.</p>
+      </div>
+    </header>
 
-        <input
-            type="text"
-            id="author"
-            placeholder="Author Name">
+    <div class="layout">
 
-        <input
-            type="text"
-            id="category"
-            placeholder="Category">
+      <!-- ============ Left: Form ============ -->
+      <section class="panel form-panel">
 
-        <input
-            type="text"
-            id="version"
-            value="1.0.0">
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-tab="write" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 17.25V20h2.75L17.81 8.94l-2.75-2.75L4 17.25Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.4 4.6a1.94 1.94 0 0 1 2.75 2.75l-1.4 1.4-2.75-2.75 1.4-1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            Write code
+          </button>
+          <button class="tab" data-tab="file" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4M12 4 8.5 7.5M12 4l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Upload file
+          </button>
+          <div class="tab-status" id="autoBadge">
+            <span class="dot"></span> Auto‑detect ready
+          </div>
+        </div>
 
-        <textarea
-            id="description"
-            placeholder="Description"></textarea>
+        <!-- Write code -->
+        <div class="tab-panel is-active" id="tab-write">
+          <div class="code-field">
+            <div class="code-field__bar">
+              <span>command.js</span>
+              <button type="button" class="ghost-btn" id="pasteBtn">Paste from clipboard</button>
+            </div>
+            <textarea id="codeInput" spellcheck="false" placeholder="module.exports = {
+  config: {
+    name: &quot;example&quot;,
+    version: &quot;1.0.0&quot;,
+    author: &quot;Your Name&quot;,
+    category: &quot;fun&quot;,
+    role: 0,
+    description: &quot;What this command does&quot;
+  },
+  onStart: async ({ api, event }) => { ... }
+};"></textarea>
+          </div>
+        </div>
 
-        <input
-            type="file"
-            id="file"
-            accept=".js">
+        <!-- Upload file -->
+        <div class="tab-panel" id="tab-file">
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <svg viewBox="0 0 24 24" fill="none" class="dropzone__icon"><path d="M12 15V4M12 4 8.5 7.5M12 4l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <p><strong>Drop your .js file</strong> or click to browse</p>
+            <p class="dropzone__hint" id="dropzoneHint">Only .js command files</p>
+            <input type="file" id="fileInput" accept=".js" hidden>
+          </label>
+        </div>
 
-        <button onclick="upload()">
-            Upload Command
+        <!-- Detected fields -->
+        <div class="fields">
+
+          <div class="field">
+            <label for="name">Command name <em>required</em></label>
+            <div class="input-wrap">
+              <input type="text" id="name" placeholder="e.g. weather" autocomplete="off">
+              <span class="auto-chip" data-for="name">auto</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="author">Author</label>
+            <div class="input-wrap">
+              <input type="text" id="author" placeholder="Your name" autocomplete="off">
+              <span class="auto-chip" data-for="author">auto</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="category">Category</label>
+            <div class="input-wrap">
+              <input type="text" id="category" list="categoryList" placeholder="e.g. tools" autocomplete="off">
+              <span class="auto-chip" data-for="category">auto</span>
+              <datalist id="categoryList">
+                <option value="fun"></option>
+                <option value="tools"></option>
+                <option value="media"></option>
+                <option value="ai"></option>
+                <option value="admin"></option>
+                <option value="system"></option>
+                <option value="economy"></option>
+                <option value="game"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field field--split">
+            <div>
+              <label for="version">Version</label>
+              <div class="input-wrap">
+                <input type="text" id="version" value="1.0.0" autocomplete="off">
+                <span class="auto-chip" data-for="version">auto</span>
+              </div>
+            </div>
+            <div>
+              <label for="role">Role</label>
+              <div class="input-wrap">
+                <select id="role">
+                  <option value="0">0 — Everyone</option>
+                  <option value="1">1 — Group admin</option>
+                  <option value="2">2 — Bot admin</option>
+                </select>
+                <span class="auto-chip" data-for="role">auto</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="description">Description</label>
+            <textarea id="description" class="description-input" placeholder="What does this command do?"></textarea>
+          </div>
+
+        </div>
+
+        <button class="submit-btn" id="submitBtn">
+          <span class="submit-btn__label">Upload command</span>
+          <svg viewBox="0 0 24 24" fill="none" class="submit-btn__icon"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
 
-        <div id="result"></div>
+      </section>
+
+      <!-- ============ Right: Live preview ============ -->
+      <aside class="panel preview-panel">
+        <p class="preview-panel__label">Store preview</p>
+
+        <div class="store-card">
+          <div class="store-card__top">
+            <span class="store-card__category" id="prevCategory">uncategorized</span>
+            <span class="store-card__version" id="prevVersion">v1.0.0</span>
+          </div>
+          <h3 class="store-card__name" id="prevName">unnamed‑command</h3>
+          <p class="store-card__desc" id="prevDesc">Your command's description will show up here as you type.</p>
+          <div class="store-card__meta">
+            <span id="prevAuthor">by Unknown</span>
+            <span class="store-card__role" id="prevRole">role 0</span>
+          </div>
+          <div class="store-card__stats">
+            <span>⬇ 0</span>
+            <span>♥ 0</span>
+          </div>
+        </div>
+
+        <ul class="checklist" id="checklist">
+          <li data-check="name">Command name</li>
+          <li data-check="author">Author</li>
+          <li data-check="category">Category</li>
+          <li data-check="code">Command code</li>
+        </ul>
+      </aside>
 
     </div>
 
-    <script src="upload.js"></script>
+    <div class="toast" id="toast"></div>
 
+  </div>
+
+<script src="upload.js"></script>
 </body>
-
 </html>
