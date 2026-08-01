@@ -183,6 +183,7 @@ exports.upload = async (req, res, next) => {
       version,
       author,
       category,
+      role,
       description,
       rawCode,
       isFeatured
@@ -199,6 +200,7 @@ exports.upload = async (req, res, next) => {
       version: version || "1.0.0",
       author: author || "Anonymous",
       category: category || "General",
+      role: Number.isFinite(Number(role)) ? Number(role) : 0,
       description: description || "",
       rawCode,
       isFeatured: Boolean(isFeatured)
@@ -215,6 +217,7 @@ exports.upload = async (req, res, next) => {
       existing.version = version || existing.version;
       existing.author = author || existing.author;
       existing.category = category || existing.category;
+      existing.role = Number.isFinite(Number(role)) ? Number(role) : existing.role;
       existing.description = description || existing.description;
       existing.rawCode = rawCode;
       existing.isFeatured = Boolean(isFeatured);
@@ -232,6 +235,7 @@ exports.upload = async (req, res, next) => {
     if (compare === 0) {
       existing.author = author || existing.author;
       existing.category = category || existing.category;
+      existing.role = Number.isFinite(Number(role)) ? Number(role) : existing.role;
       existing.description = description || existing.description;
       existing.rawCode = rawCode;
       existing.isFeatured = Boolean(isFeatured);
@@ -260,6 +264,7 @@ exports.upload = async (req, res, next) => {
       version,
       author,
       category,
+      role,
       description,
       rawCode,
       isFeatured,
