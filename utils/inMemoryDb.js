@@ -68,6 +68,7 @@ class InMemoryStore {
       version: data.version || '1.0.0',
       author: data.author || 'Anonymous',
       category: data.category || 'General',
+      role: Number.isFinite(Number(data.role)) ? Number(data.role) : 0,
       description: data.description || '',
       rawCode: data.rawCode || '',
       downloads: Number(data.downloads) || 0,
