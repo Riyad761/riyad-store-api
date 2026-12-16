@@ -62,6 +62,17 @@ const storeItemSchema = new mongoose.Schema(
       min: 0
     },
 
+    views: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
+    aliases: {
+      type: [String],
+      default: []
+    },
+
     likes: {
       type: Number,
       default: 0,
