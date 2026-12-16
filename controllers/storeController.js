@@ -1,468 +1,264 @@
 /**
- * Store Controller for Riyad Store API
- * Manages all command store operations with Mongoose DB / Memory Store synchronization
+ * Store Controller for Riyad Store API.
+ * Consistent shape: { success, message, data, meta }.
+ * MongoDB when connected, in-memory fallback otherwise.
  */
-
 const mongoose = require('mongoose');
 const StoreItem = require('../models/StoreItem');
-const inMemoryDb = require('../utils/inMemoryDb');
+const mem = require('../utils/inMemoryDb');
+const { sortItems } = require('../utils/inMemoryDb');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const compareVersions = require('../utils/versionCompare');
-const isMongoActive = () => mongoose.connection.readyState === 1;
+const { parseCommandMetadata, isValidJs } = require('../utils/parseCommand');
 
-/**
- * GET /api/store/list
- * List commands with optional filtering (category, author, sort, page, limit)
- */
+const isMongo = () => mongoose.connection.readyState === 1;
+const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function pub(item, withCode = false) {
+  if (!item) return null;
+  const o = item.toObject ? item.toObject() : { ...item };
+  delete o._id; delete o.__v;
+  o.views = o.views || 0;
+  o.installs = o.downloads || 0;
+  if (!withCode) delete o.rawCode;
+  return o;
+}
+
+async function allItems() {
+  if (isMongo()) return StoreItem.find({}).lean();
+  return mem.getAll();
+}
+
+async function findItem(idOrName) {
+  if (isMongo()) {
+    const num = Number(idOrName);
+    if (Number.isInteger(num) && String(num) === String(Number(idOrName))) {
+      const byId = await StoreItem.findOne({ id: num });
+      if (byId) return byId;
+    }
+    return StoreItem.findOne({ name: new RegExp(`^${esc(idOrName)}$`, 'i') });
+  }
+  return mem.getById(idOrName);
+}
+
+async function bump(item, field) {
+  if (isMongo() && item._id) {
+    const updated = await StoreItem.findByIdAndUpdate(item._id, { $inc: { [field]: 1 } }, { new: true });
+    return updated || item;
+  }
+  return mem.bump(item.id, field) || item;
+}
+
+function filterSort(items, { q = '', category = '', author = '', sort = 'newest' }) {
+  let r = [...items];
+  const query = String(q).toLowerCase().trim();
+  if (query) r = r.filter((i) =>
+    String(i.id) === query || i.name.toLowerCase().includes(query) ||
+    (i.description || '').toLowerCase().includes(query) ||
+    i.category.toLowerCase().includes(query) || i.author.toLowerCase().includes(query) ||
+    (i.aliases || []).some((a) => a.toLowerCase().includes(query)));
+  if (category) r = r.filter((i) => i.category.toLowerCase() === String(category).toLowerCase());
+  if (author) r = r.filter((i) => i.author.toLowerCase() === String(author).toLowerCase());
+  return sortItems(r, sort);
+}
+
 exports.getList = async (req, res, next) => {
   try {
-    const { category, author, sort = 'newest', page = 1, limit = 20 } = req.query;
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 20;
-    const skip = (pageNum - 1) * limitNum;
-
-    if (isMongoActive()) {
-      const query = {};
-      if (category) query.category = new RegExp(`^${category}$`, 'i');
-      if (author) query.author = new RegExp(`^${author}$`, 'i');
-
-      let sortOptions = { createdAt: -1 };
-      if (sort === 'trending' || sort === 'popular') sortOptions = { downloads: -1, likes: -1 };
-      else if (sort === 'downloads') sortOptions = { downloads: -1 };
-      else if (sort === 'likes') sortOptions = { likes: -1 };
-      else if (sort === 'featured') sortOptions = { isFeatured: -1, createdAt: -1 };
-
-      const total = await StoreItem.countDocuments(query);
-      const items = await StoreItem.find(query).sort(sortOptions).skip(skip).limit(limitNum);
-
-      return successResponse(res, 200, 'Store commands retrieved successfully', items, {
-        total,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(total / limitNum),
-      });
-    } else {
-      // Memory Fallback
-      const filtered = inMemoryDb.search('', category, author, sort);
-      const paginated = filtered.slice(skip, skip + limitNum);
-
-      return successResponse(res, 200, 'Store commands retrieved successfully (Local Store)', paginated, {
-        total: filtered.length,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(filtered.length / limitNum),
-      });
-    }
-  } catch (error) {
-    next(error);
-  }
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const items = filterSort(await allItems(), req.query);
+    const total = items.length;
+    const pageItems = items.slice((page - 1) * limit, page * limit).map((i) => pub(i));
+    return successResponse(res, 200, 'Store commands retrieved successfully', pageItems,
+      { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+  } catch (e) { next(e); }
 };
 
-/**
- * GET /api/store/search?q=
- * Search commands by query string
- */
 exports.search = async (req, res, next) => {
   try {
-    const { q = '', category = '', author = '', sort = 'newest' } = req.query;
-
-    if (!q.trim() && !category && !author) {
-      return exports.getList(req, res, next);
-    }
-
-    if (isMongoActive()) {
-      const searchRegex = new RegExp(q.trim(), 'i');
-      const orConditions = [
-        { name: searchRegex },
-        { description: searchRegex },
-        { category: searchRegex },
-        { author: searchRegex },
-        { rawCode: searchRegex }
-      ];
-
-      if (/^\d+$/.test(q.trim())) {
-        orConditions.push({ id: parseInt(q.trim(), 10) });
-      }
-
-      const query = { $or: orConditions };
-
-      if (category) query.category = new RegExp(`^${category}$`, 'i');
-      if (author) query.author = new RegExp(`^${author}$`, 'i');
-
-      const items = await StoreItem.find(query).sort({ downloads: -1, likes: -1 });
-      return successResponse(res, 200, `Search results for "${q}"`, items, { total: items.length });
-    } else {
-      const items = inMemoryDb.search(q, category, author, sort);
-      return successResponse(res, 200, `Search results for "${q}"`, items, { total: items.length });
-    }
-  } catch (error) {
-    next(error);
-  }
+    const items = filterSort(await allItems(), { ...req.query, sort: req.query.sort || 'popular' });
+    const limit = Math.min(500, parseInt(req.query.limit, 10) || 100);
+    return successResponse(res, 200, `Search results for "${req.query.q || ''}"`,
+      items.slice(0, limit).map((i) => pub(i)), { total: items.length });
+  } catch (e) { next(e); }
 };
 
-/**
- * GET /api/store/info/:id
- * Get single command details by id
- */
 exports.getInfo = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    let item = null;
-
-    if (isMongoActive()) {
-      if (Number.isInteger(Number(id))) {
-        item = await StoreItem.findOne({ id: Number(id) });
-      }
-      if (!item && mongoose.Types.ObjectId.isValid(id)) {
-        item = await StoreItem.findById(id);
-      }
-    }
-
-    if (!item) {
-      item = inMemoryDb.getById(id);
-    }
-
-    if (!item) {
-      return errorResponse(res, 404, `Command with ID "${id}" not found.`);
-    }
-
-    return successResponse(res, 200, 'Command information retrieved', item);
-  } catch (error) {
-    next(error);
-  }
+    let item = await findItem(req.params.id);
+    if (!item) return errorResponse(res, 404, `Command "${req.params.id}" not found.`);
+    item = await bump(item, 'views');
+    return successResponse(res, 200, 'Command information retrieved', pub(item, true));
+  } catch (e) { next(e); }
 };
 
-/**
- * GET /api/store/raw/:id
- * Return raw JavaScript code directly for bot framework execution
- */
 exports.getRawCode = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    let item = null;
-
-    if (isMongoActive()) {
-      if (Number.isInteger(Number(id))) {
-        item = await StoreItem.findOne({ id: Number(id) });
-      }
-      if (!item && mongoose.Types.ObjectId.isValid(id)) {
-        item = await StoreItem.findById(id);
-      }
-    }
-
-    if (!item) {
-      item = inMemoryDb.getById(id);
-    }
-
-    if (!item) {
-      return res.status(404).send(`// Error: Command with ID "${id}" not found on Riyad Store API`);
-    }
-
-    // Auto increment download count on raw code request
-    if (isMongoActive() && item._id) {
-      await StoreItem.findByIdAndUpdate(item._id, { $inc: { downloads: 1 } });
-    }
-    inMemoryDb.incrementDownload(id);
-
+    const item = await findItem(req.params.id);
+    if (!item) return res.status(404).type('text/plain').send(`// Error: Command "${req.params.id}" not found on Riyad Store`);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(item.rawCode);
-  } catch (error) {
-    next(error);
-  }
+  } catch (e) { next(e); }
 };
 
-/**
- * POST /api/store/upload
- * Upload a new command plugin
- */
+exports.downloadFile = async (req, res, next) => {
+  try {
+    const item = await findItem(req.params.id);
+    if (!item) return errorResponse(res, 404, `Command "${req.params.id}" not found.`);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${item.name}.js"`);
+    return res.status(200).send(item.rawCode);
+  } catch (e) { next(e); }
+};
+
 exports.upload = async (req, res, next) => {
   try {
-    const {
+    const rawCode = req.body.rawCode || req.body.code;
+    if (!rawCode || typeof rawCode !== 'string')
+      return errorResponse(res, 400, 'rawCode (JavaScript code) is required');
+    const syntax = isValidJs(rawCode);
+    if (!syntax.valid) return errorResponse(res, 400, `Invalid JavaScript: ${syntax.error}`);
+
+    const meta = parseCommandMetadata(rawCode);
+    const name = (req.body.name || meta.name || '').trim();
+    if (!name) return errorResponse(res, 400, 'Could not read command name from code config; provide name.');
+    const data = {
       name,
-      version,
-      author,
-      category,
-      role,
-      description,
+      version: req.body.version || meta.version || '1.0.0',
+      author: req.body.author || meta.author || 'Anonymous',
+      category: req.body.category || meta.category || 'General',
+      role: req.body.role !== undefined ? Number(req.body.role) : (meta.role ?? 0),
+      description: req.body.description || meta.description || '',
+      aliases: meta.aliases || [],
       rawCode,
-      isFeatured
-    } = req.body;
+      isFeatured: Boolean(req.body.isFeatured),
+    };
 
-    let newItem = null;
-
-    if (isMongoActive()) {
-  const existing = await StoreItem.findOne({ name });
-
-  if (!existing) {
-    const created = await StoreItem.create({
-      name,
-      version: version || "1.0.0",
-      author: author || "Anonymous",
-      category: category || "General",
-      role: Number.isFinite(Number(role)) ? Number(role) : 0,
-      description: description || "",
-      rawCode,
-      isFeatured: Boolean(isFeatured)
-    });
-
-    newItem = created.toObject();
-  } else {
-    const compare = compareVersions(
-      existing.version || "1.0.0",
-      version || "1.0.0"
-    );
-
-    if (compare > 0) {
-      existing.version = version || existing.version;
-      existing.author = author || existing.author;
-      existing.category = category || existing.category;
-      existing.role = Number.isFinite(Number(role)) ? Number(role) : existing.role;
-      existing.description = description || existing.description;
-      existing.rawCode = rawCode;
-      existing.isFeatured = Boolean(isFeatured);
-
-      await existing.save();
-
-      return successResponse(
-        res,
-        200,
-        "Command updated to newer version.",
-        existing
-      );
+    // Duplicate: same name + author => update in place (version must not go backwards)
+    let existing = null;
+    if (isMongo()) {
+      existing = await StoreItem.findOne({
+        name: new RegExp(`^${esc(data.name)}$`, 'i'),
+        author: new RegExp(`^${esc(data.author)}$`, 'i'),
+      });
+    } else {
+      existing = mem.findByNameAuthor(data.name, data.author);
     }
 
-    if (compare === 0) {
-      existing.author = author || existing.author;
-      existing.category = category || existing.category;
-      existing.role = Number.isFinite(Number(role)) ? Number(role) : existing.role;
-      existing.description = description || existing.description;
-      existing.rawCode = rawCode;
-      existing.isFeatured = Boolean(isFeatured);
-
-      await existing.save();
-
-      return successResponse(
-        res,
-        200,
-        "Command replaced successfully.",
-        existing
-      );
+    if (existing) {
+      if (compareVersions(existing.version || '1.0.0', data.version) < 0)
+        return errorResponse(res, 409, `Uploaded version ${data.version} is older than current ${existing.version}.`);
+      let updated;
+      if (isMongo()) { Object.assign(existing, data); updated = await existing.save(); }
+      else updated = mem.update(existing.id, data);
+      return successResponse(res, 200, 'Command updated on Riyad Store', pub(updated, true));
     }
 
-    return errorResponse(
-      res,
-      409,
-      "Uploaded version is older than the current version."
-    );
-  }
-}
-
-    // Always keep memory store updated for cross-sync
-    const memItem = inMemoryDb.add({
-      name,
-      version,
-      author,
-      category,
-      role,
-      description,
-      rawCode,
-      isFeatured,
-    });
-
-    const result = newItem || memItem;
-
-    return successResponse(res, 201, 'Command plugin uploaded successfully to Riyad Store', result);
-  } catch (error) {
-    next(error);
-  }
+    let created;
+    if (isMongo()) created = await StoreItem.create(data);
+    else created = mem.add(data);
+    return successResponse(res, 201, 'Command published to Riyad Store', pub(created, true));
+  } catch (e) { next(e); }
 };
 
-/**
- * PUT /api/store/update/:id
- * Update an existing command
- */
 exports.update = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { name, version, author, category, description, rawCode, isFeatured } = req.body;
-
-    let updated = null;
-
-    if (isMongoActive()) {
-      const updateData = {};
-      if (name !== undefined) updateData.name = name;
-      if (version !== undefined) updateData.version = version;
-      if (author !== undefined) updateData.author = author;
-      if (category !== undefined) updateData.category = category;
-      if (description !== undefined) updateData.description = description;
-      if (rawCode !== undefined) updateData.rawCode = rawCode;
-      if (isFeatured !== undefined) updateData.isFeatured = Boolean(isFeatured);
-
-      if (Number.isInteger(Number(id))) {
-        updated = await StoreItem.findOneAndUpdate({ id: Number(id) }, updateData, { new: true });
-      }
-      if (!updated && mongoose.Types.ObjectId.isValid(id)) {
-        updated = await StoreItem.findByIdAndUpdate(id, updateData, { new: true });
-      }
+    const item = await findItem(req.params.id);
+    if (!item) return errorResponse(res, 404, `Command "${req.params.id}" not found to update.`);
+    const rawCode = req.body.rawCode || req.body.code;
+    if (rawCode !== undefined) {
+      const syntax = isValidJs(rawCode);
+      if (!syntax.valid) return errorResponse(res, 400, `Invalid JavaScript: ${syntax.error}`);
     }
-
-const memUpdated = inMemoryDb.update(id, {
-  name,
-  version,
-  author,
-  category,
-  description,
-  rawCode,
-  isFeatured
-});
-
-    const finalItem = updated || memUpdated;
-
-    if (!finalItem) {
-      return errorResponse(res, 404, `Command with ID "${id}" not found to update.`);
-    }
-
-    return successResponse(res, 200, 'Command updated successfully', finalItem);
-  } catch (error) {
-    next(error);
-  }
+    const data = {};
+    for (const k of ['name', 'version', 'author', 'category', 'description', 'isFeatured'])
+      if (req.body[k] !== undefined) data[k] = k === 'isFeatured' ? Boolean(req.body[k]) : req.body[k];
+    if (rawCode !== undefined) data.rawCode = rawCode;
+    let updated;
+    if (isMongo()) { Object.assign(item, data); updated = await item.save(); }
+    else updated = mem.update(item.id, data);
+    return successResponse(res, 200, 'Command updated successfully', pub(updated, true));
+  } catch (e) { next(e); }
 };
 
-/**
- * DELETE /api/store/delete/:id
- * Delete a command plugin
- */
 exports.delete = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    let deleted = false;
-
-    if (isMongoActive()) {
-      if (Number.isInteger(Number(id))) {
-        const resMongo = await StoreItem.findOneAndDelete({ id: Number(id) });
-        if (resMongo) deleted = true;
-      }
-      if (!deleted && mongoose.Types.ObjectId.isValid(id)) {
-        const resMongo = await StoreItem.findByIdAndDelete(id);
-        if (resMongo) deleted = true;
-      }
-    }
-
-    const memDeleted = inMemoryDb.delete(id);
-    if (memDeleted) deleted = true;
-
-    if (!deleted) {
-      return errorResponse(res, 404, `Command with ID "${id}" not found for deletion.`);
-    }
-
-    return successResponse(res, 200, `Command with ID "${id}" deleted successfully.`);
-  } catch (error) {
-    next(error);
-  }
+    const item = await findItem(req.params.id);
+    if (!item) return errorResponse(res, 404, `Command "${req.params.id}" not found for deletion.`);
+    if (isMongo()) await StoreItem.findByIdAndDelete(item._id);
+    else mem.delete(item.id);
+    return successResponse(res, 200, `Command "${item.name}" deleted successfully.`, { id: item.id });
+  } catch (e) { next(e); }
 };
+
 exports.getFeatured = async (req, res, next) => {
   try {
-    if (isMongoActive()) {
-      const items = await StoreItem.find({ isFeatured: true })
-        .sort({ downloads: -1, likes: -1 })
-        .limit(10);
-      return successResponse(res, 200, 'Featured commands retrieved', items);
-    } else {
-      const items = inMemoryDb.getAll().filter(item => item.isFeatured);
-      return successResponse(res, 200, 'Featured commands retrieved (Local Store)', items);
-    }
-  } catch (error) {
-    next(error);
-  }
+    const items = filterSort(await allItems(), { sort: 'featured' }).filter((i) => i.isFeatured).slice(0, 10);
+    return successResponse(res, 200, 'Featured commands retrieved', items.map((i) => pub(i)), { total: items.length });
+  } catch (e) { next(e); }
 };
 
-/**
- * POST /api/store/like/:id
- * Increment like counter
- */
-exports.like = async (req, res, next) => {
+exports.getTrending = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    let item = null;
-
-    if (isMongoActive()) {
-      if (Number.isInteger(Number(id))) {
-        item = await StoreItem.findOneAndUpdate({ id: Number(id) }, { $inc: { likes: 1 } }, { new: true });
-      }
-      if (!item && mongoose.Types.ObjectId.isValid(id)) {
-        item = await StoreItem.findByIdAndUpdate(id, { $inc: { likes: 1 } }, { new: true });
-      }
-    }
-
-    const memItem = inMemoryDb.like(id);
-    const finalItem = item || memItem;
-
-    if (!finalItem) {
-      return errorResponse(res, 404, `Command with ID "${id}" not found to like.`);
-    }
-
-    return successResponse(res, 200, 'Command liked successfully', {
-      id: finalItem.id || id,
-      likes: finalItem.likes,
-    });
-  } catch (error) {
-    next(error);
-  }
+    const limit = Math.min(100, parseInt(req.query.limit, 10) || 10);
+    const items = filterSort(await allItems(), { sort: 'trending' }).slice(0, limit);
+    return successResponse(res, 200, 'Trending commands retrieved', items.map((i) => pub(i)), { total: items.length });
+  } catch (e) { next(e); }
 };
 
-/**
- * POST /api/store/download/:id
- * Increment download counter
- */
-exports.download = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    let item = null;
-
-    if (isMongoActive()) {
-      if (Number.isInteger(Number(id))) {
-        item = await StoreItem.findOneAndUpdate({ id: Number(id) }, { $inc: { downloads: 1 } }, { new: true });
-      }
-      if (!item && mongoose.Types.ObjectId.isValid(id)) {
-        item = await StoreItem.findByIdAndUpdate(id, { $inc: { downloads: 1 } }, { new: true });
-      }
-    }
-
-    const memItem = inMemoryDb.incrementDownload(id);
-    const finalItem = item || memItem;
-
-    if (!finalItem) {
-      return errorResponse(res, 404, `Command with ID "${id}" not found to record download.`);
-    }
-
-    return successResponse(res, 200, 'Download counter updated', {
-      id: finalItem.id || id,
-      downloads: finalItem.downloads,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * GET /api/store/categories
- * List distinct categories
- */
 exports.getCategories = async (req, res, next) => {
   try {
-    let categories = [];
-    if (isMongoActive()) {
-      categories = await StoreItem.distinct('category');
-    }
-    
-    if (!categories || categories.length === 0) {
-      const all = inMemoryDb.getAll();
-      categories = Array.from(new Set(all.map(i => i.category)));
-    }
-
-    return successResponse(res, 200, 'Distinct categories retrieved', categories);
-  } catch (error) {
-    next(error);
-  }
+    const counts = {};
+    for (const i of await allItems()) counts[i.category] = (counts[i.category] || 0) + 1;
+    const data = Object.entries(counts).map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    return successResponse(res, 200, 'Categories retrieved', data, { total: data.length });
+  } catch (e) { next(e); }
 };
+
+exports.getStats = async (req, res, next) => {
+  try {
+    const items = await allItems();
+    const data = {
+      total: items.length,
+      installs: items.reduce((s, i) => s + (i.downloads || 0), 0),
+      downloads: items.reduce((s, i) => s + (i.downloads || 0), 0),
+      views: items.reduce((s, i) => s + (i.views || 0), 0),
+      likes: items.reduce((s, i) => s + (i.likes || 0), 0),
+      authors: new Set(items.map((i) => i.author)).size,
+      categories: new Set(items.map((i) => i.category)).size,
+    };
+    return successResponse(res, 200, 'Store stats retrieved', data);
+  } catch (e) { next(e); }
+};
+
+exports.getLeaderboard = async (req, res, next) => {
+  try {
+    const byAuthor = {};
+    for (const i of await allItems()) {
+      byAuthor[i.author] = byAuthor[i.author] || { author: i.author, commands: 0, installs: 0, likes: 0 };
+      byAuthor[i.author].commands += 1;
+      byAuthor[i.author].installs += i.downloads || 0;
+      byAuthor[i.author].likes += i.likes || 0;
+    }
+    const data = Object.values(byAuthor)
+      .sort((a, b) => b.installs - a.installs || b.commands - a.commands)
+      .slice(0, parseInt(req.query.limit, 10) || 10);
+    return successResponse(res, 200, 'Leaderboard retrieved', data, { total: data.length });
+  } catch (e) { next(e); }
+};
+
+async function countAction(req, res, next, field, label) {
+  try {
+    let item = await findItem(req.params.id);
+    if (!item) return errorResponse(res, 404, `Command "${req.params.id}" not found.`);
+    item = await bump(item, field);
+    const o = pub(item);
+    return successResponse(res, 200, label, { id: o.id, name: o.name, likes: o.likes, downloads: o.downloads, installs: o.installs, views: o.views });
+  } catch (e) { next(e); }
+}
+
+exports.like = (req, res, next) => countAction(req, res, next, 'likes', 'Command liked successfully');
+exports.download = (req, res, next) => countAction(req, res, next, 'downloads', 'Download counted');
+exports.install = (req, res, next) => countAction(req, res, next, 'downloads', 'Install counted');
