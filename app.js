@@ -25,6 +25,10 @@ app.get('/api/health', (req, res) => res.status(200).json({
 app.use('/api/store', storeRoutes);
 app.get('/raw/:id', storeController.getRawCode);
 
+// New store homepage design (static, wired to /api/store)
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
 // Serve built frontend (vite build -> dist/) with SPA fallback
 const distDir = path.join(__dirname, 'dist');
 if (fs.existsSync(path.join(distDir, 'index.html'))) {
