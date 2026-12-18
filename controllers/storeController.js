@@ -130,7 +130,7 @@ exports.upload = async (req, res, next) => {
       category: req.body.category || meta.category || 'General',
       role: req.body.role !== undefined ? Number(req.body.role) : (meta.role ?? 0),
       description: req.body.description || meta.description || '',
-      aliases: meta.aliases || [],
+      aliases: (Array.isArray(req.body.aliases) && req.body.aliases.length ? req.body.aliases : meta.aliases) || [],
       rawCode,
       isFeatured: Boolean(req.body.isFeatured),
     };
