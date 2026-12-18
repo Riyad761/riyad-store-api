@@ -62,7 +62,7 @@
   }
   .header-row{display:flex; align-items:center; justify-content:space-between; gap:16px;}
   .logo{
-    font-family:"JetBrains Mono", monospace; font-weight:700; font-size:17px;
+    font-family:"Archivo",sans-serif; font-stretch:66%; font-weight:800; font-size:24px; text-transform:uppercase;
     letter-spacing:0.5px; display:flex; align-items:center; white-space:nowrap;
   }
   .logo .r{color:var(--lime)}
@@ -234,6 +234,24 @@
   @media (prefers-reduced-motion: reduce){
     .cursor,.live-dot,.term-caret{animation:none;}
   }
+
+  .nav{display:flex;gap:6px}.nav a{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}.nav a:hover{background:var(--card);color:var(--ink)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}.stat b{font-stretch:66%;font-weight:800;font-size:34px;display:block}.stat span{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .field{display:block;margin-bottom:14px}.field span{font-family:"JetBrains Mono",monospace;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);display:block;margin-bottom:7px}
+  .inp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--ink);padding:12px 14px;font-family:inherit;font-size:14px;outline:none}.inp:focus{border-color:var(--lime)}
+  textarea.inp{font-family:"JetBrains Mono",monospace;font-size:12.5px;min-height:180px;resize:vertical}
+  .rank{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}.rank:last-child{border:none}
+  .rank-num{font-family:"JetBrains Mono",monospace;color:var(--lime);font-weight:700;width:26px}.rank-ava{width:34px;height:34px;border-radius:50%;background:var(--lime);color:var(--on-lime);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .doc-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}.doc-row code{background:#000;color:#c8ff2e;padding:7px 11px;border-radius:7px;font-family:"JetBrains Mono",monospace;font-size:12px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:80;display:none;align-items:flex-end;justify-content:center}.modal.open{display:flex}
+  .sheet{background:var(--bg);border:1px solid var(--border);border-radius:18px 18px 0 0;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:26px}
+  .sheet h2{font-size:42px}.meta{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted)}.meta b{color:var(--ink);font-size:17px;display:block}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.src{background:#000;color:#d8e6c3;border-radius:10px;padding:16px;overflow:auto;font-family:"JetBrains Mono",monospace;font-size:12px;max-height:340px;white-space:pre}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--lime);color:var(--ink);padding:12px 20px;border-radius:99px;z-index:99;display:none;font-size:14px}
+  .small-btn{background:transparent;border:1px solid var(--border);color:var(--ink);border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px}.small-btn:hover{border-color:var(--lime)}
+  @media(max-width:860px){.stats,.grid4{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.nav{display:none}}
 </style>
 </head>
 <body>
@@ -241,7 +259,7 @@
 <header>
   <div class="wrap header-row">
     <div class="logo"><span class="r">RIYAD</span>&nbsp;STORE_<span class="cursor"></span></div>
-    <div class="header-right">
+    <nav class="nav"><a href="#commands">Commands</a><a href="#popular">Popular</a><a href="#upload">Upload</a><a href="#leaderboard">Leaderboard</a><a href="#support">Support</a></nav><div class="header-right">
       <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
@@ -260,7 +278,7 @@
     <p>No paywall, no fake "premium" tier. <b><span id="heroCount">…</span> Messenger bot commands</b>, each one tested before it ships, each one yours to install in one line. Built by one guy who got tired of broken repos.</p>
     <div class="hero-actions">
       <a href="#commands" class="btn btn-solid">Browse all <span id="browseCount">…</span> commands ↓</a>
-      <a href="#categories" class="btn btn-ghost">See categories</a>
+      <a href="#categories" class="btn btn-ghost">See categories</a><a href="#upload" class="btn btn-ghost">Publish yours ↑</a>
     </div>
 
     <div class="terminal">
@@ -270,8 +288,9 @@
       </div>
       <div class="term-body" id="termBody"></div>
     </div>
+  <div class="stats" id="statsRow"></div>
   </section>
-
+  <section class="section" id="popular"><div class="section-label"><span class="sl-slash">//</span><span class="label">Popular commands</span></div><div class="grid4" id="popGrid"></div></section>
   <section class="section" id="categories">
     <div class="section-label"><span class="sl-slash">//</span><span class="label">Pick a category</span></div>
     <div class="cat-grid" id="catGrid"></div>
@@ -288,9 +307,36 @@
       </div>
     </div>
     <div class="chips" id="chips"></div>
-    <div id="cmdList"><p class="mono" style="color:var(--muted)">Loading commands…</p></div>
+    <p class="mono" id="resultCount" style="color:var(--muted);font-size:12px"></p><div id="cmdList"><p class="mono" style="color:var(--muted)">Loading commands…</p></div>
+  </section>
+
+  <section class="section" id="upload"><div class="section-label"><span class="sl-slash">//</span><span class="label">Publish a command</span></div>
+   <div class="two"><div class="panel">
+    <label class="field"><span>Command code *</span><textarea class="inp" id="upCode" placeholder="module.exports = { config: { name: 'mycommand', aliases: ['mc'], version: '1.0.0', author: 'Your Name', category: 'tools', shortDescription: 'What it does' }, onStart: async ({message}) => message.reply('Hello!') };"></textarea></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="small-btn" id="pasteBtn">Paste from clipboard</button><label class="small-btn" style="cursor:pointer">Upload .js file<input type="file" id="upFile" accept=".js" hidden></label></div>
+    <div class="two">
+     <label class="field"><span>Name</span><input class="inp" id="upName" placeholder="e.g. weather"></label>
+     <label class="field"><span>Aliases (comma separated)</span><input class="inp" id="upAliases" placeholder="e.g. w, wth"></label>
+     <label class="field"><span>Author</span><input class="inp" id="upAuthor" placeholder="Your name"></label>
+     <label class="field"><span>Category</span><input class="inp" id="upCategory" list="catList" placeholder="tools, ai, media…"><datalist id="catList"></datalist></label>
+     <label class="field"><span>Version</span><input class="inp" id="upVersion" value="1.0.0"></label>
+     <label class="field"><span>Role</span><select class="inp" id="upRole"><option value="0">0 · User</option><option value="1">1 · Admin</option><option value="2">2 · Admin</option><option value="3">3 · Owner</option></select></label>
+    </div>
+    <label class="field"><span>Description</span><input class="inp" id="upDesc" placeholder="What does this command do?"></label>
+    <div id="upScan" class="mono" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
+    <button class="btn btn-solid" id="publishBtn" style="width:100%;justify-content:center">Upload command</button>
+    <div id="upResult" style="margin-top:14px"></div>
+   </div>
+   <div class="panel" id="leaderboard"><div class="label" style="margin-bottom:14px">// Top authors</div><div id="leaders"><p class="mono" style="color:var(--muted)">Loading leaderboard…</p></div></div></div>
+  </section>
+  <section class="section" id="support"><div class="section-label"><span class="sl-slash">//</span><span class="label">Support &amp; API</span></div>
+   <div class="two"><div class="panel"><h3 class="display" style="font-size:26px;margin-bottom:10px">Bot commands</h3><div id="botDocs"></div></div>
+   <div class="panel"><h3 class="display" style="font-size:26px;margin-bottom:10px">Free public API</h3><div id="apiDocs"></div></div></div>
+   <div class="panel" style="margin-top:14px"><h3 class="display" style="font-size:26px">100% Free</h3><p style="color:var(--muted)">Every command in Riyad Store is free to install, download and publish. No premium tier, ever.</p><a href="#commands" class="btn btn-solid">Browse commands ↓</a></div>
   </section>
 </main>
+<div class="modal" id="detailModal"><div class="sheet" id="detailSheet"></div></div>
+<div class="toast" id="toast"></div>
 
 <footer>
   <div class="wrap foot-row">
@@ -348,9 +394,9 @@
   function render(){
     const q=document.getElementById('cmdSearch').value.trim().toLowerCase();
     const rows=ALL.filter(c=>(activeCat==='All'||c.category===activeCat)&&(!q||(c.name+' '+(c.description||'')+' '+(c.aliases||[]).join(' ')).toLowerCase().includes(q)));
-    document.getElementById('cmdList').innerHTML=rows.length?rows.map((c,i)=>{
+    document.getElementById('resultCount').textContent='Showing '+rows.length+' of '+ALL.length+' commands';document.getElementById('cmdList').innerHTML=rows.length?rows.map((c,i)=>{
       const code='/rs install '+String(c.id).padStart(2,'0');
-      return `<div class="cmd-row" style="--cat:${catColor[c.category]||'var(--lime)'}"><span class="cmd-idx">${String(i+1).padStart(2,'0')}</span><div class="cmd-main"><div class="cmd-title">${esc(c.name)}</div><span class="cmd-badge">${esc(c.category)}</span><div style="color:var(--muted);font-size:13px;margin-top:4px">${esc(c.description||'')}</div></div><div class="cmd-code"><span>${code}</span><button class="copy-btn" data-code="${code}">Copy</button></div><button class="install-btn" data-code="${code}" data-id="${c.id}">Install</button></div>`;
+      return `<div class="cmd-row" style="--cat:${catColor[c.category]||'var(--lime)'}"><span class="cmd-idx">${String(i+1).padStart(2,'0')}</span><div class="cmd-main"><div class="cmd-title">${esc(c.name)}</div><span class="cmd-badge">${esc(c.category)}</span><div style="color:var(--muted);font-size:13px;margin-top:4px">${esc(c.description||'')}</div></div><div class="cmd-code"><span>${code}</span><button class="copy-btn" data-code="${code}">Copy</button></div><button class="small-btn" data-detail="${c.id}">Details</button><button class="small-btn" data-like="${c.id}">♥ ${c.likes||0}</button><button class="install-btn" data-code="${code}" data-id="${c.id}">Install</button></div>`;
     }).join(''):'<p class="mono" style="color:var(--muted)">No commands found.</p>';
   }
   async function load(){
@@ -377,7 +423,68 @@
   });
   document.getElementById('cmdSearch').addEventListener('input',render);
   document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();document.getElementById('cmdSearch').focus();}});
-  load();
+
+  const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)};
+  const fmt=n=>Number(n||0).toLocaleString();
+  async function extraLoad(){
+    try{const j=await(await fetch('/api/store/stats')).json();const d=j.data||{};
+      document.getElementById('statsRow').innerHTML=[['Commands',d.total],['Installs',d.installs],['Views',d.views],['Authors',d.authors]].map(x=>`<div class="stat"><b>${fmt(x[1])}</b><span>${x[0]}</span></div>`).join('');}catch(e){}
+    try{const j=await(await fetch('/api/store/list?page=1&limit=8&sort=popular')).json();
+      document.getElementById('popGrid').innerHTML=(j.data||[]).map(c=>`<div class="cat-card" data-detail="${c.id}" style="--cat:${catColor[c.category]||'var(--lime)'};cursor:pointer;min-height:0"><div class="cat-title">${esc(c.name)}</div><span class="cmd-badge">${esc(c.category)}</span><div class="cat-sub">${esc(c.description||'')}</div><div class="mono" style="font-size:11px;color:var(--muted);margin-top:10px">♥ ${fmt(c.likes)} · ↓ ${fmt(c.downloads)} · ⬇ ${fmt(c.installs)}</div></div>`).join('');}catch(e){}
+    try{const j=await(await fetch('/api/store/leaderboard')).json();
+      document.getElementById('leaders').innerHTML=(j.data||[]).map((l,i)=>`<div class="rank"><span class="rank-num">${i+1}</span><span class="rank-ava">${esc((l.author||'?')[0].toUpperCase())}</span><div style="flex:1"><b>${esc(l.author)}</b><div class="mono" style="font-size:11px;color:var(--muted)">${fmt(l.commands??l.count)} commands</div></div><b>${fmt(l.installs)}</b><span class="mono" style="font-size:11px;color:var(--muted)">installs</span></div>`).join('')||'<p class="mono" style="color:var(--muted)">Leaderboard unavailable.</p>';}catch(e){}
+    document.getElementById('catList').innerHTML=[...new Set(ALL.map(c=>c.category))].map(c=>`<option value="${esc(c)}">`).join('');
+  }
+  const botDocs=[['/rs','Open the RiyadStore menu'],['/rs list','List commands'],['/rs search <q>','Search by keyword'],['/rs install <id>','Install by store ID'],['/rs upload <file>','Publish a command file'],['/rs update <id>','Update installed command']];
+  const apiDocs=[['GET','/api/store/list?page&limit&category&sort=popular','Paginated list'],['GET','/api/store/search?q&category','Search'],['GET','/api/store/info/:id','Details + source'],['GET','/raw/:id','Raw .js source'],['GET','/api/store/categories','Categories + counts'],['GET','/api/store/stats','Store totals'],['GET','/api/store/leaderboard','Top authors'],['POST','/api/store/upload','Publish command'],['POST','/api/store/like/:id','Like'],['POST','/api/store/install/:id','Record install']];
+  document.getElementById('botDocs').innerHTML=botDocs.map(r=>`<div class="doc-row"><code>${esc(r[0])}</code><span style="color:var(--muted);flex:1">${r[1]}</span><button class="small-btn" data-copy="${esc(r[0])}">Copy</button></div>`).join('');
+  document.getElementById('apiDocs').innerHTML=apiDocs.map(r=>`<div class="doc-row"><span class="mono" style="color:var(--lime);font-size:11px">${r[0]}</span><code>${esc(r[1])}</code><span style="color:var(--muted)">${r[2]}</span></div>`).join('');
+  let detail=null, liked=new Set();
+  function scan(code){const checks=[['No eval()',!/\beval\s*\(/.test(code)],['No child_process',!/child_process/.test(code)],['No process.env',!/process\.env/.test(code)],['Readable code',code.split('\n').filter(l=>l.length>500).length<=2],['Network calls',!/https?:\/\//.test(code)]];return checks}
+  async function openDetail(id){
+    const m=document.getElementById('detailModal'),sh=document.getElementById('detailSheet');m.classList.add('open');document.body.style.overflow='hidden';
+    sh.innerHTML='<p class="mono" style="color:var(--muted)">Loading…</p>';
+    try{const j=await(await fetch('/api/store/info/'+id)).json();detail=j.data||{};}catch(e){sh.innerHTML='<p style="color:var(--pink)">Could not load details.</p>';return}
+    const c=detail,code='/rs install '+String(c.id).padStart(2,'0'),checks=c.rawCode?scan(c.rawCode):[];
+    sh.innerHTML=`<button class="small-btn" id="closeSheet" style="float:right">✕ Close</button><span class="cmd-badge">${esc(c.category)}</span><h2 class="display">${esc(c.name)}</h2><p style="color:var(--muted)">${esc(c.description||'No description provided.')}</p>
+    <div class="mono" style="font-size:12px;color:var(--muted)">by ${esc(c.author||'Anonymous')} · v${esc(c.version||'1.0.0')} · role ${c.role??0}${(c.aliases||[]).length?' · aliases: '+esc(c.aliases.join(', ')):''}</div>
+    <div class="meta"><span><b>${fmt(c.views)}</b>Views</span><span><b>${fmt(c.installs)}</b>Installs</span><span><b>${fmt(c.downloads)}</b>Downloads</span><span><b>${fmt(c.likes)}</b>Likes</span></div>
+    <div class="actions"><button class="btn btn-solid" data-like="${c.id}">♥ ${liked.has(c.id)?'Liked':'Like'}</button><button class="small-btn" data-download="${c.id}">⬇ Download .js</button><a class="small-btn" style="text-decoration:none" href="/raw/${c.id}" target="_blank">Raw ↗</a></div>
+    <div class="label">// Quick bot install</div><div class="cmd-code" style="margin:10px 0"><span>${code}</span><button class="copy-btn" data-copy="${code}">Copy</button></div>
+    <div class="label" style="margin-top:20px">// Safety scan ${checks.filter(x=>x[1]).length}/${checks.length}</div>
+    <div style="margin:10px 0">${checks.map(x=>`<div class="mono" style="font-size:12px;color:${x[1]?'var(--lime)':'var(--amber)'}">${x[1]?'✓':'⚠'} ${x[0]}</div>`).join('')}</div>
+    <div class="label" style="margin-top:20px">// Source code ${c.rawCode?'· '+c.rawCode.split('\n').length+' lines':''}</div>
+    <div class="actions"><button class="small-btn" id="copySrc">Copy source</button></div><pre class="src">${esc(c.rawCode||'Source not available')}</pre>`;
+  }
+  document.addEventListener('click',async e=>{
+    const dc=e.target.closest('[data-detail]');if(dc){openDetail(dc.dataset.detail);return}
+    if(e.target.id==='closeSheet'||e.target.id==='detailModal'){document.getElementById('detailModal').classList.remove('open');document.body.style.overflow='';return}
+    const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Copied')}catch(_){toast('Copy failed')}return}
+    if(e.target.id==='copySrc'&&detail){await navigator.clipboard.writeText(detail.rawCode||'');toast('Source code copied');return}
+    const lk=e.target.closest('[data-like]');if(lk&&!liked.has(+lk.dataset.like)){liked.add(+lk.dataset.like);lk.textContent='♥ Liked';fetch('/api/store/like/'+lk.dataset.like,{method:'POST'}).catch(()=>{});toast('Liked');return}
+    const dl=e.target.closest('[data-download]');if(dl){const c=detail;const blob=new Blob([c.rawCode||''],{type:'text/javascript'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(c.name||'command')+'.js';a.click();fetch('/api/store/download/'+c.id,{method:'POST'}).catch(()=>{});toast('Downloading '+(c.name||'command')+'.js');return}
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('detailModal').classList.remove('open');document.body.style.overflow=''}});
+  // upload
+  const $=id=>document.getElementById(id);
+  $('upCode').addEventListener('input',()=>{const v=$('upCode').value;const g=(re)=>{const m=v.match(re);return m?m[1]:''};
+    if(!$('upName').value)$('upName').value=g(/name\s*:\s*["']([^"']+)["']/);
+    if(!$('upAliases').value){const a=v.match(/aliases\s*:\s*\[([^\]]*)\]/);if(a)$('upAliases').value=[...a[1].matchAll(/["']([^"']+)["']/g)].map(x=>x[1]).join(', ')}
+    if(!$('upAuthor').value)$('upAuthor').value=g(/author\s*:\s*["']([^"']+)["']/);
+    if(!$('upCategory').value)$('upCategory').value=g(/category\s*:\s*["']([^"']+)["']/);
+    if(!$('upDesc').value)$('upDesc').value=g(/(?:shortDescription|description)\s*:\s*["']([^"']+)["']/);
+    const ch=v.trim()?scan(v):[];$('upScan').innerHTML=ch.length?('Safety scan: '+ch.map(x=>`<span style="color:${x[1]?'var(--lime)':'var(--amber)'}">${x[1]?'✓':'⚠'} ${x[0]}</span>`).join(' · ')):'';});
+  $('pasteBtn').onclick=async()=>{try{$('upCode').value=await navigator.clipboard.readText();$('upCode').dispatchEvent(new Event('input'))}catch(e){toast('Paste blocked — paste manually')}};
+  $('upFile').onchange=async e=>{const f=e.target.files[0];if(f){$('upCode').value=await f.text();$('upCode').dispatchEvent(new Event('input'));toast(f.name+' loaded')}};
+  $('publishBtn').onclick=async()=>{const rawCode=$('upCode').value.trim();if(!rawCode){toast('Paste command code first');return}
+    $('publishBtn').disabled=true;$('publishBtn').textContent='Publishing…';
+    try{const r=await fetch('/api/store/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rawCode,name:$('upName').value.trim()||undefined,aliases:$('upAliases').value.split(',').map(x=>x.trim()).filter(Boolean),author:$('upAuthor').value.trim()||undefined,category:$('upCategory').value.trim()||undefined,version:$('upVersion').value.trim()||undefined,role:+$('upRole').value,description:$('upDesc').value.trim()||undefined})});
+      const j=await r.json();if(!r.ok)throw new Error(j.message||'Publish failed');
+      const d=j.data||{};$('upResult').innerHTML=`<div class="panel" style="border-color:var(--lime)"><b style="color:var(--lime)">✓ Published: ${esc(d.name||'')}</b><div class="cmd-code" style="margin-top:10px"><span>/rs install ${String(d.id).padStart(2,'0')}</span><button class="copy-btn" data-copy="/rs install ${String(d.id).padStart(2,'0')}">Copy</button></div></div>`;
+      toast('Command published');load().then(extraLoad);
+    }catch(err){$('upResult').innerHTML='<p style="color:var(--pink)">'+esc(err.message)+'</p>'}
+    $('publishBtn').disabled=false;$('publishBtn').textContent='Upload command';};
+  load().then(extraLoad);
 </script>
 </body>
 </html>
